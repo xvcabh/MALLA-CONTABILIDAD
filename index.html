@@ -1,0 +1,343 @@
+```html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Malla Interactiva - Contabilidad</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+
+:root{
+--bg1:#ffd6e7;
+--bg2:#f3e8ff;
+--card:#ffffff;
+--curso:#ffeaf3;
+--aprobado:#c9f7d5;
+--bloqueado:#dcdcdc;
+--accent:#ff8fc3;
+--text:#5a3d4b;
+}
+
+.dark{
+--bg1:#1f1f2e;
+--bg2:#2b2b3d;
+--card:#33334a;
+--curso:#44445e;
+--aprobado:#2d7a4f;
+--bloqueado:#555;
+--accent:#ff8fc3;
+--text:#f2e9f0;
+}
+
+body{
+font-family:"Poppins",sans-serif;
+background:linear-gradient(135deg,var(--bg1),var(--bg2));
+padding:30px;
+color:var(--text);
+transition:.3s;
+}
+
+h1{
+text-align:center;
+}
+
+#controls{
+display:flex;
+justify-content:center;
+gap:20px;
+margin:15px 0;
+}
+
+button{
+padding:8px 14px;
+border:none;
+border-radius:20px;
+background:var(--accent);
+color:white;
+cursor:pointer;
+}
+
+#progreso{
+width:80%;
+margin:20px auto;
+background:#eee;
+border-radius:20px;
+overflow:hidden;
+}
+
+#barra{
+height:18px;
+width:0%;
+background:var(--accent);
+transition:.4s;
+}
+
+#creditos{
+text-align:center;
+margin-top:10px;
+font-weight:600;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+gap:20px;
+margin-top:30px;
+}
+
+.semestre{
+background:var(--card);
+border-radius:15px;
+padding:15px;
+box-shadow:0 6px 15px rgba(0,0,0,0.1);
+}
+
+.semestre h3{
+text-align:center;
+color:var(--accent);
+}
+
+.curso{
+padding:8px;
+margin:6px 0;
+border-radius:10px;
+background:var(--curso);
+cursor:pointer;
+transition:.2s;
+font-size:14px;
+}
+
+.curso:hover{
+transform:scale(1.03);
+}
+
+.aprobado{
+background:var(--aprobado);
+text-decoration:line-through;
+}
+
+.bloqueado{
+background:var(--bloqueado);
+opacity:.6;
+cursor:not-allowed;
+}
+
+.tooltip{
+font-size:11px;
+opacity:.7;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>🌸 Mi Malla de Contabilidad</h1>
+
+<div id="controls">
+<button onclick="toggleDark()">🌙 modo oscuro</button>
+<button onclick="resetear()">♻️ resetear progreso</button>
+</div>
+
+<div id="progreso">
+<div id="barra"></div>
+</div>
+
+<div id="creditos">0 créditos aprobados</div>
+
+<div class="grid" id="malla"></div>
+
+<script>
+
+const TOTAL_CREDITOS=200
+
+const cursos=[
+
+{ciclo:1,id:"HU543",n:"Lenguaje I",cred:4},
+{ciclo:1,id:"MA384",n:"Fundamentos Cálculo",cred:5},
+{ciclo:1,id:"CB03",n:"Fundamentos Economía",cred:3},
+{ciclo:1,id:"AF103",n:"Fundamentos Finanzas",cred:3},
+{ciclo:1,id:"CB02",n:"Intro Contabilidad",cred:2},
+{ciclo:1,id:"CB01",n:"Autoconocimiento",cred:2},
+
+{ciclo:2,id:"MA459",n:"Cálculo",cred:5,req:["MA384"]},
+{ciclo:2,id:"HU544",n:"Lenguaje II",cred:4,req:["HU543"]},
+{ciclo:2,id:"HU548",n:"Ética",cred:2},
+{ciclo:2,id:"CB04",n:"Contabilidad Básica",cred:4,req:["CB02"]},
+{ciclo:2,id:"AF133",n:"Macroeconomía",cred:3,req:["CB03"]},
+
+{ciclo:3,id:"MA460",n:"Estadística Descriptiva",cred:4,req:["MA459"]},
+{ciclo:3,id:"HU318",n:"Investigación Académica",cred:4,req:["HU544"]},
+{ciclo:3,id:"CB08",n:"Realidad Peruana",cred:3},
+{ciclo:3,id:"CB07",n:"Contabilidad Intermedia",cred:4,req:["CB04"]},
+{ciclo:3,id:"CB05",n:"Fundamentos Gerencia",cred:3,req:["AF103"]},
+{ciclo:3,id:"CB06",n:"Matemática Financiera",cred:4,req:["AF103"]},
+
+{ciclo:4,id:"CB09",n:"Costos y Presupuestos",cred:4,req:["CB07"]},
+{ciclo:4,id:"CB11",n:"Finanzas Corporativas",cred:4,req:["CB06","CB04"]},
+{ciclo:4,id:"CB10",n:"Integración Contable",cred:4,req:["CB07"]},
+{ciclo:4,id:"AF142",n:"Microeconomía",cred:3,req:["MA384","AF133"]},
+
+{ciclo:5,id:"MA461",n:"Estadística Inferencial",cred:4,req:["MA460"]},
+{ciclo:5,id:"MA368",n:"Métodos Cuantitativos",cred:3,req:["MA460"]},
+{ciclo:5,id:"CB17",n:"Capitales Largo Plazo",cred:3,req:["CB11","CB07"]},
+{ciclo:5,id:"CB15",n:"Código Tributario",cred:3},
+{ciclo:5,id:"CB16",n:"Contabilidad Avanzada",cred:4,req:["CB10"]},
+{ciclo:5,id:"CB14",n:"Costeo Avanzado",cred:4,req:["CB09"]},
+
+{ciclo:6,id:"CB19",n:"Álgebra Lineal",cred:4,req:["MA460"]},
+{ciclo:6,id:"CA86",n:"Análisis Estados Financieros",cred:4,req:["CB16"]},
+{ciclo:6,id:"CB20",n:"Econometría",cred:3,req:["MA461"]},
+{ciclo:6,id:"CB21",n:"Impuesto a la Renta",cred:3,req:["CB15"]},
+{ciclo:6,id:"CB18",n:"Mercado Capitales",cred:3,req:["CB17"]},
+{ciclo:6,id:"CA74",n:"Taller NIIF",cred:3,req:["CB16"]},
+
+{ciclo:7,id:"HU80",n:"Comunicación Organizacional",cred:3,credReq:60},
+{ciclo:7,id:"CB25",n:"Impuestos Consumo",cred:3,req:["CB21"]},
+{ciclo:7,id:"CB23",n:"Renta Variable",cred:3,req:["MA461","CB17"]},
+{ciclo:7,id:"CB22",n:"Modelos Financieros",cred:4,req:["CB20","CB17"]},
+{ciclo:7,id:"CB24",n:"Valorización Empresas",cred:3,req:["CA74"]},
+
+{ciclo:8,id:"CB29",n:"Finanzas Internacionales",cred:3,req:["CB18"]},
+{ciclo:8,id:"CB28",n:"Renta Fija",cred:3,req:["CB20","CB18"]},
+{ciclo:8,id:"AF183",n:"Mercado Derivados",cred:4,req:["CB18","CB22"]},
+{ciclo:8,id:"CA64",n:"NIIF Tributaria",cred:3,req:["CB25"]},
+{ciclo:8,id:"CB30",n:"Técnicas Auditoría",cred:3,req:["CB16"]},
+
+{ciclo:9,id:"AF178",n:"Administración Riesgos",cred:4,req:["AF183"]},
+{ciclo:9,id:"CA09",n:"Contabilidad Gerencial",cred:4,req:["CA86","CB14"]},
+{ciclo:9,id:"AH45",n:"Ética Empresarial",cred:3,credReq:140},
+{ciclo:9,id:"CB33",n:"Metodología Investigación",cred:3,credReq:140},
+
+{ciclo:10,id:"AF123",n:"Administración Portafolios",cred:3,req:["CB28","CB23"]},
+{ciclo:10,id:"CB36",n:"Seminario Tesis",cred:3,req:["CB33"]},
+{ciclo:10,id:"CB37",n:"Dirección Contable",cred:3,req:["CA74","CA64"]}
+
+]
+
+const malla=document.getElementById("malla")
+
+for(let i=1;i<=10;i++){
+
+let s=document.createElement("div")
+s.className="semestre"
+s.innerHTML="<h3>Ciclo "+i+"</h3>"
+
+cursos.filter(c=>c.ciclo==i).forEach(c=>{
+
+let d=document.createElement("div")
+d.className="curso bloqueado"
+d.dataset.id=c.id
+d.dataset.cred=c.cred
+d.innerHTML=c.n+" ("+c.cred+"cr)"
+
+if(!c.req&&!c.credReq)d.classList.remove("bloqueado")
+
+if(c.req)d.dataset.req=c.req.join(",")
+if(c.credReq)d.dataset.credreq=c.credReq
+
+s.appendChild(d)
+
+})
+
+malla.appendChild(s)
+
+}
+
+const cursosHTML=document.querySelectorAll(".curso")
+
+cursosHTML.forEach(c=>{
+
+c.onclick=()=>{
+
+if(c.classList.contains("bloqueado"))return
+
+c.classList.toggle("aprobado")
+
+guardar()
+actualizar()
+
+}
+
+})
+
+function actualizar(){
+
+let aprobados=[...document.querySelectorAll(".aprobado")].map(c=>c.dataset.id)
+
+let creditos=0
+
+document.querySelectorAll(".aprobado").forEach(c=>{
+creditos+=parseInt(c.dataset.cred)
+})
+
+cursosHTML.forEach(c=>{
+
+let req=c.dataset.req
+let credReq=c.dataset.credreq
+
+let ok=true
+
+if(req){
+let r=req.split(",")
+ok=r.every(x=>aprobados.includes(x))
+}
+
+if(credReq){
+if(creditos<credReq)ok=false
+}
+
+if(ok)c.classList.remove("bloqueado")
+else if(!c.classList.contains("aprobado"))c.classList.add("bloqueado")
+
+})
+
+document.getElementById("creditos").innerText=creditos+" créditos aprobados"
+
+let p=(creditos/TOTAL_CREDITOS)*100
+document.getElementById("barra").style.width=p+"%"
+
+}
+
+function guardar(){
+
+let aprobados=[...document.querySelectorAll(".aprobado")].map(c=>c.dataset.id)
+localStorage.setItem("mallaGia",JSON.stringify(aprobados))
+
+}
+
+function cargar(){
+
+let data=JSON.parse(localStorage.getItem("mallaGia")||"[]")
+
+data.forEach(id=>{
+let c=document.querySelector(`[data-id="${id}"]`)
+if(c)c.classList.add("aprobado")
+})
+
+actualizar()
+
+}
+
+function toggleDark(){
+
+document.body.classList.toggle("dark")
+
+}
+
+function resetear(){
+
+localStorage.removeItem("mallaGia")
+location.reload()
+
+}
+
+cargar()
+
+</script>
+
+</body>
+</html>
+```
